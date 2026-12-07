@@ -31,6 +31,9 @@ import com.example.fruitninjadojo.p3b8a91c2.account.AccountFailure
 import com.example.fruitninjadojo.p3b8a91c2.account.AccountRules
 import com.example.fruitninjadojo.p3b8a91c2.account.AccountStore
 import com.example.fruitninjadojo.p3b8a91c2.account.CodePurpose
+import com.example.fruitninjadojo.p3b8a91c2.i18n.containsCjk
+import com.example.fruitninjadojo.p3b8a91c2.i18n.isZh
+import com.example.fruitninjadojo.p3b8a91c2.i18n.tr
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
@@ -69,9 +72,10 @@ fun AccountWindow() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AccountFailure) {
-                message = e.message ?: "操作失败"
+                val text = e.message ?: tr("操作失败", "Something went wrong.")
+                message = if (!isZh && containsCjk(text)) "Account request failed. Please try again." else text
             } catch (_: Exception) {
-                message = "账号服务暂不可用，请重试。"
+                message = tr("账号服务暂不可用，请重试。", "Account service unavailable. Please try again.")
             } finally {
                 busy = false
             }
@@ -84,15 +88,15 @@ fun AccountWindow() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Image(painterResource(R.mipmap.ic_spatial_launcher), "水果忍者", Modifier.size(96.dp))
+            Image(painterResource(R.mipmap.ic_spatial_launcher), tr("水果忍者", "SpatialFruit"), Modifier.size(96.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ToggleableChip(
-                    label = { Text("登录") },
+                    label = { Text(tr("登录", "Sign In")) },
                     isToggleOn = page == Page.LOGIN,
                     onClick = { if (!busy) { page = Page.LOGIN; password = ""; confirm = ""; code = ""; message = "" } }
                 )
                 ToggleableChip(
-                    label = { Text("注册") },
+                    label = { Text(tr("注册", "Sign Up")) },
                     isToggleOn = page == Page.REGISTER,
                     onClick = { if (!busy) { page = Page.REGISTER; password = ""; confirm = ""; code = ""; message = "" } }
                 )
@@ -100,7 +104,7 @@ fun AccountWindow() {
             TextField(
                 value = email,
                 onValueChange = { if (it.length <= 254) email = it },
-                placeholder = { Text("邮箱") },
+                placeholder = { Text(tr("邮箱", "Email")) },
                 singleLine = true,
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -109,7 +113,7 @@ fun AccountWindow() {
             TextField(
                 value = password,
                 onValueChange = { if (it.length <= 20) password = it },
-                placeholder = { Text(if (page == Page.REGISTER) "密码，6–20 位字母或数字" else "密码") },
+                placeholder = { Text(if (page == Page.REGISTER) tr("密码，6–20 位字母或数字", "Password, 6–20 letters or digits") else tr("密码", "Password")) },
                 singleLine = true,
                 enabled = !busy,
                 visualTransformation = PasswordVisualTransformation(),
@@ -120,7 +124,7 @@ fun AccountWindow() {
                 TextField(
                     value = confirm,
                     onValueChange = { if (it.length <= 20) confirm = it },
-                    placeholder = { Text("再次输入密码") },
+                    placeholder = { Text(tr("再次输入密码", "Confirm password")) },
                     singleLine = true,
                     enabled = !busy,
                     visualTransformation = PasswordVisualTransformation(),
@@ -131,7 +135,7 @@ fun AccountWindow() {
                     TextField(
                         value = code,
                         onValueChange = { if (it.length <= 6 && it.all { ch -> ch in '0'..'9' }) code = it },
-                        placeholder = { Text("邮箱验证码") },
+                        placeholder = { Text(tr("邮箱验证码", "Email code")) },
                         singleLine = true,
                         enabled = !busy,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -140,30 +144,30 @@ fun AccountWindow() {
                     Button(enabled = !busy && cooldown == 0, onClick = {
                         run {
                             val mail = AccountRules.email(email)
-                            if (!AccountRules.validEmail(mail)) throw AccountFailure("请输入有效的邮箱地址。")
+                            if (!AccountRules.validEmail(mail)) throw AccountFailure(tr("请输入有效的邮箱地址。", "Please enter a valid email address."))
                             cooldown = service.sendCode(mail, CodePurpose.REGISTER)
-                            message = "验证码已发送。"
+                            message = tr("验证码已发送。", "Code sent.")
                         }
-                    }) { Text(if (cooldown > 0) "${cooldown}s" else "获取验证码") }
+                    }) { Text(if (cooldown > 0) "${cooldown}s" else tr("获取验证码", "Get code")) }
                 }
             }
             if (message.isNotEmpty()) Text(message)
             Button(enabled = !busy, onClick = {
                 run {
                     val mail = AccountRules.email(email)
-                    if (!AccountRules.validEmail(mail)) throw AccountFailure("请输入有效的邮箱地址。")
+                    if (!AccountRules.validEmail(mail)) throw AccountFailure(tr("请输入有效的邮箱地址。", "Please enter a valid email address."))
                     if (page == Page.REGISTER) {
-                        if (!AccountRules.validCode(code)) throw AccountFailure("请输入 6 位邮箱验证码。")
-                        if (!AccountRules.validPassword(password)) throw AccountFailure("密码需为 6–20 位字母或数字。")
-                        if (password != confirm) throw AccountFailure("两次输入的密码不一致。")
+                        if (!AccountRules.validCode(code)) throw AccountFailure(tr("请输入 6 位邮箱验证码。", "Please enter the 6-digit email code."))
+                        if (!AccountRules.validPassword(password)) throw AccountFailure(tr("密码需为 6–20 位字母或数字。", "Password must be 6–20 letters or digits."))
+                        if (password != confirm) throw AccountFailure(tr("两次输入的密码不一致。", "Passwords don't match."))
                         AccountStore.signIn(service.register(mail, password, code))
                     } else {
-                        if (password.isEmpty()) throw AccountFailure("请输入密码。")
+                        if (password.isEmpty()) throw AccountFailure(tr("请输入密码。", "Please enter your password."))
                         AccountStore.signIn(service.passwordLogin(mail, password))
                     }
                     nav.closeWindowContainer()
                 }
-            }) { Text(if (busy) "处理中…" else if (page == Page.REGISTER) "注册" else "登录") }
+            }) { Text(if (busy) tr("处理中…", "Working…") else if (page == Page.REGISTER) tr("注册", "Sign Up") else tr("登录", "Sign In")) }
         }
     }
 }

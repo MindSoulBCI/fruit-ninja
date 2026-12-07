@@ -20,13 +20,16 @@ import com.example.fruitninjadojo.p3b8a91c2.ui.game.audio.GameAudio
 import androidx.compose.ui.platform.LocalDensity
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.LengthUnit
+import com.example.fruitninjadojo.p3b8a91c2.i18n.AppLang
+import com.example.fruitninjadojo.p3b8a91c2.i18n.setAppLang
+import com.example.fruitninjadojo.p3b8a91c2.i18n.tr
 
 @Composable fun HomeStage(){
  val navigator=com.pico.spatial.ui.platform.containers.LocalSpatialNavigator.current
  val context=LocalContext.current
  val engine=remember{GameEngine()}; val root=remember{Entity()};val entities=remember{mutableMapOf<Int,Entity>()}
  val hmd=remember{HMDTrackingProvider()}; val provider=remember{HandTrackingProvider()}; var ready by remember{mutableStateOf(false)};var revision by remember{mutableIntStateOf(0)}
- var tracking by remember{mutableStateOf("可点中水果切开；摄像头手势等待中")}
+ var tracking by remember{mutableStateOf(tr("可点中水果切开；摄像头手势等待中","Tap fruit to slice · waiting for hand tracking"))}
  LaunchedEffect(ready){if(ready){kotlinx.coroutines.delay(3000);navigator.openWindowContainer("DojoGallery","gallery");navigator.openWindowContainer("DojoAccount","account")}}
  val previous=remember{arrayOfNulls<Point>(2)}
  val resources=remember{FruitResources(context)};val audio=remember{GameAudio(context)}
@@ -57,7 +60,7 @@ import com.pico.spatial.ui.platform.LengthUnit
  val joint=hand?.get(HandJoint.Index.INDEX_TIP)
  val point=joint?.let{root.convertPositionFrom(it.position,null)}?.let{Point(it.x,it.y,it.z)}
  if(point!=null){previous[i]?.let{engine.trail(it,point);engine.sweep(it,point)}};previous[i]=point }
- tracking=if(hands?.left!=null||hands?.right!=null)"手部追踪已连接 · 挥手切水果" else "点中水果可切开 · 手部追踪等待中"
+ tracking=if(hands?.left!=null||hands?.right!=null)tr("手部追踪已连接 · 挥手切水果","Hands tracked · swipe to slice") else tr("点中水果可切开 · 手部追踪等待中","Tap fruit to slice · waiting for hands")
  val ids=engine.fruits.map{it.id}.toSet();entities.keys.filter{it !in ids&&it!=dragId}.toList().forEach{entities.remove(it)?.destroy()}
  engine.fruits.forEach{f->val e=entities.getOrPut(f.id){resources.fruit(f).also{root.addChild(it)}}
  e.components[TransformComponent::class.java]?.apply{
@@ -89,22 +92,29 @@ import com.pico.spatial.ui.platform.LengthUnit
  }
  },attachments={
  AttachmentPanel("score"){PicoTheme{Column(Modifier.width(320.dp).padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
- Text("水果忍者 · 空间道场",style=PicoTheme.typography.titleLarge)
- Text("得分  ${engine.score}",style=PicoTheme.typography.displaySmall)
- Text(if(engine.mode==0)"剩余机会 ${maxOf(0,3-engine.misses)}" else "剩余 ${engine.time.toInt()} 秒")
- Text("连击 ${engine.combo} · 已切 ${engine.sliced}");if(engine.noticeLife>0)Text(engine.notice);Text(tracking)
- Text(if(engine.playing)"挥手穿过水果，避开黑色炸弹" else "选择模式后开始 / 继续")
+ Text(tr("水果忍者 · 空间道场","SpatialFruit · Dojo"),style=PicoTheme.typography.titleLarge)
+ Text(tr("得分  ${engine.score}","Score  ${engine.score}"),style=PicoTheme.typography.displaySmall)
+ Text(if(engine.mode==0)tr("剩余机会 ${maxOf(0,3-engine.misses)}","Lives left ${maxOf(0,3-engine.misses)}") else tr("剩余 ${engine.time.toInt()} 秒","Time left ${engine.time.toInt()}s"))
+ Text(tr("连击 ${engine.combo} · 已切 ${engine.sliced}","Combo ${engine.combo} · Sliced ${engine.sliced}"));if(engine.noticeLife>0)Text(engine.notice);Text(tracking)
+ Text(if(engine.playing)tr("挥手穿过水果，避开黑色炸弹","Swipe through fruit, avoid the black bombs") else tr("选择模式后开始 / 继续","Pick a mode to start / resume"))
  revision
  }}}
  AttachmentPanel("settings"){revision;PicoTheme{Column(Modifier.width(320.dp).padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
- Text("道场设置",style=PicoTheme.typography.titleLarge)
- Button(onClick={navigator.openWindowContainer("DojoGallery","gallery")}){Text("打开道场窗口")}
- Button(onClick={navigator.openWindowContainer("DojoGuide","guide")}){Text("打开修行手册")}
- listOf("经典","街机","禅").forEachIndexed{i,name->Button(onClick={engine.mode=i;engine.start();previous.fill(null)}){Text(name+" · 开始")}}
- Button(onClick={engine.togglePause();previous.fill(null)}){Text(if(engine.ended)"本局已结束" else if(engine.playing)"暂停" else "继续")}
- Button(onClick={engine.start();previous.fill(null)}){Text("重新开始")}
- Button(onClick={soundOn=!soundOn}){Text(if(soundOn)"音效：开启" else "音效：关闭")}
- Text("鼠标：按住水果划切 / 点击\n双手：挥动穿过水果")
+ Text(tr("道场设置","Dojo Settings"),style=PicoTheme.typography.titleLarge)
+ Button(onClick={navigator.openWindowContainer("DojoGallery","gallery")}){Text(tr("打开道场窗口","Open Dojo Window"))}
+ Button(onClick={navigator.openWindowContainer("DojoGuide","guide")}){Text(tr("打开修行手册","Open Training Guide"))}
+ listOf(tr("经典","Classic"),tr("街机","Arcade"),tr("禅","Zen")).forEachIndexed{i,name->Button(onClick={engine.mode=i;engine.start();previous.fill(null)}){Text(name+tr(" · 开始"," · Start"))}}
+ Button(onClick={engine.togglePause();previous.fill(null)}){Text(if(engine.ended)tr("本局已结束","Round Over") else if(engine.playing)tr("暂停","Pause") else tr("继续","Resume"))}
+ Button(onClick={engine.start();previous.fill(null)}){Text(tr("重新开始","Restart"))}
+ Button(onClick={soundOn=!soundOn}){Text(if(soundOn)tr("音效：开启","Sound: On") else tr("音效：关闭","Sound: Off"))}
+ Text(tr("鼠标：按住水果划切 / 点击\n双手：挥动穿过水果","Mouse: drag across or tap fruit\nHands: swipe through fruit"))
+ Text(tr("语言","Language"),style=PicoTheme.typography.titleLarge)
+ val lang=AppLang.mode
+ ToggleableChip(label={Text("跟随系统 / System")},isToggleOn=lang=="system",onClick={setAppLang(context,"system")})
+ Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+  ToggleableChip(label={Text("中文")},isToggleOn=lang=="zh",onClick={setAppLang(context,"zh")})
+  ToggleableChip(label={Text("English")},isToggleOn=lang=="en",onClick={setAppLang(context,"en")})
+ }
  }}}
  }){content,attachments->content.addEntity(root); android.util.Log.i("FruitDojo", "Scene attached")
  attachments.entity("score")?.let{it.components[TransformComponent::class.java]?.setPosition(Vector3(-.65f,1.35f,-1.1f))?.setScaleVector(Vector3(2f,2f,2f));root.addChild(it)}

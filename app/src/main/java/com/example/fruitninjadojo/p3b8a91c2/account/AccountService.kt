@@ -1,5 +1,7 @@
 package com.example.fruitninjadojo.p3b8a91c2.account
 
+import com.example.fruitninjadojo.p3b8a91c2.i18n.tr
+
 /** 密码哈希和验证码校验都在服务端完成。 */
 enum class CodePurpose(val wire: String) { REGISTER("register"), LOGIN("login"), RESET("reset_password") }
 data class AccountProfile(val id: String, val email: String, val displayName: String, val avatar: String)
@@ -26,7 +28,7 @@ object AccountRules {
 
 class UnconfiguredAccountService : AccountService {
     override val configured = false
-    private fun unavailable(): Nothing = throw AccountFailure("账号服务尚未配置。当前不能注册或登录，可以先以游客切水果。")
+    private fun unavailable(): Nothing = throw AccountFailure(tr("账号服务尚未配置。当前不能注册或登录，可以先以游客切水果。", "Account service isn't configured. Sign-up and sign-in are unavailable; you can still play as a guest."))
     override suspend fun sendCode(email: String, purpose: CodePurpose): Int = unavailable()
     override suspend fun register(email: String, password: String, code: String): AccountSession = unavailable()
     override suspend fun passwordLogin(email: String, password: String): AccountSession = unavailable()

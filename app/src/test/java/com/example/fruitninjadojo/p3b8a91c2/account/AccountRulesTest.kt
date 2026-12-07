@@ -1,12 +1,18 @@
 package com.example.fruitninjadojo.p3b8a91c2.account
 
+import com.example.fruitninjadojo.p3b8a91c2.i18n.AppLang
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Before
 import org.junit.Test
 
 class AccountRulesTest {
+    @Before fun useChinese() { AppLang.mode = "zh" }
+    @After fun resetLanguage() { AppLang.mode = "system" }
+
     @Test fun emailValidationRejectsMalformedAndWhitespace() {
         assertTrue(AccountRules.validEmail(AccountRules.email(" ninja+test@example.com ")))
         listOf("", "ninja", "ninja@", "@example.com", "a b@example.com", "a@example.com\nBcc:x@y.com").forEach {

@@ -1,5 +1,8 @@
 package com.example.fruitninjadojo.p3b8a91c2.account
 
+import com.example.fruitninjadojo.p3b8a91c2.i18n.containsCjk
+import com.example.fruitninjadojo.p3b8a91c2.i18n.isZh
+import com.example.fruitninjadojo.p3b8a91c2.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,17 +40,17 @@ class HttpAccountService(
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val raw = stream?.use { it.readBytes() } ?: ByteArray(0)
-            if (raw.size > 65536) throw AccountFailure("账号服务响应异常。")
+            if (raw.size > 65536) throw AccountFailure(tr("账号服务响应异常。", "Unexpected response from account service."))
             val json = if (raw.isEmpty()) JSONObject() else JSONObject(String(raw, Charsets.UTF_8))
             val code = json.optInt("code", if (status in 200..299) 200 else status)
             if (code != 200) {
-                val msg = json.optString("msg").ifBlank { null }
+                val msg = json.optString("msg").ifBlank { null }?.takeUnless { !isZh && containsCjk(it) }
                 throw AccountFailure(msg ?: when (status) {
-                    401, 403 -> "登录凭据无效或会话已过期，请重新登录。"
-                    409 -> "该邮箱无法注册，请尝试登录。"
-                    429 -> "操作过于频繁，请稍后再试。"
-                    400, 422 -> "信息或验证码无效，请检查后重试。"
-                    else -> "账号服务暂时不可用，请稍后重试。"
+                    401, 403 -> tr("登录凭据无效或会话已过期，请重新登录。", "Invalid credentials or session expired. Please sign in again.")
+                    409 -> tr("该邮箱无法注册，请尝试登录。", "This email can't be registered. Try signing in.")
+                    429 -> tr("操作过于频繁，请稍后再试。", "Too many attempts. Please try again later.")
+                    400, 422 -> tr("信息或验证码无效，请检查后重试。", "Invalid details or code. Please check and try again.")
+                    else -> tr("账号服务暂时不可用，请稍后重试。", "Account service unavailable. Please try again later.")
                 })
             }
             json.optJSONObject("data") ?: JSONObject()
@@ -56,7 +59,7 @@ class HttpAccountService(
         } catch (e: AccountFailure) {
             throw e
         } catch (_: Exception) {
-            throw AccountFailure("无法连接账号服务，请检查网络后重试。")
+            throw AccountFailure(tr("无法连接账号服务，请检查网络后重试。", "Can't reach account service. Check your network and try again."))
         } finally {
             connection.disconnect()
         }
@@ -69,10 +72,10 @@ class HttpAccountService(
 
     private fun session(data: JSONObject): AccountSession {
         val token = data.optString("token").ifBlank { data.optString("accessToken") }
-        if (token.isBlank() || token.any { it == '\r' || it == '\n' }) throw AccountFailure("账号服务返回了无效会话。")
+        if (token.isBlank() || token.any { it == '\r' || it == '\n' }) throw AccountFailure(tr("账号服务返回了无效会话。", "Account service returned an invalid session."))
         val userId = data.opt("userId")?.toString().orEmpty()
         val email = data.optString("email")
-        val nickname = data.optString("nickname").ifBlank { email.substringBefore('@').ifBlank { "用户" } }
+        val nickname = data.optString("nickname").ifBlank { email.substringBefore('@').ifBlank { tr("用户", "Player") } }
         val avatar = data.optString("avatar").ifBlank { "pilot" }
         return AccountSession(token, AccountProfile(userId, email, nickname, avatar))
     }
